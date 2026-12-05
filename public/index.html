@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sales Analytics Dashboard</title>
+  <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     body { font-family: Arial, sans-serif; background: #f4f6fb; margin: 0; padding: 20px; color: #222; }
@@ -29,7 +30,8 @@
   </div>
 
 <script>
-async function get(url) { return (await fetch(url)).json(); }
+const API = location.port === '3000' ? '' : 'http://16.192.94.97:3000';
+async function get(url) { return (await fetch(API + url)).json(); }
 
 (async () => {
   const s = await get('/stats/summary');

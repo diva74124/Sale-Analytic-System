@@ -1,0 +1,21 @@
+body{
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  background: #f4f5f7;
+  color: #0f172a;
+}
+.wrap{ max-width: 1100px; margin: 0 auto; padding: 24px; }
+header{ display:flex; justify-content:space-between; align-items:center; }
+header h1{ font-size: 28px; margin: 0; }
+header p{ color: #64748b; margin: 4px 0 0; }
+#range{ padding: 8px 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+.grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 20px 0; }
+.card{
+  background: #fff;
+  padding: 18px;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.05);
+}
+.kpi{ font-size: 28px; font-weight: 800; }
+.kpi-label{ color: #64748b; font-size: 13px; }
+canvas{ width: 100% !important; }
