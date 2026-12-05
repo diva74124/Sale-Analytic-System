@@ -1,0 +1,4 @@
+{
+  "fileLocations": [{ "URIs": ["s3://YOUR-BUCKET/data/sales.csv"] }],
+  "globalUploadSettings": { "format": "CSV", "containsHeader": "true" }
+}
