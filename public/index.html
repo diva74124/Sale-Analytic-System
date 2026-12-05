@@ -1,231 +1,821 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sales Analytics Dashboard</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;
-  font-family:Arial,Helvetica,sans-serif;
-  background:#eef0f5;
-  color:#111;
-  padding:16px}
-.wrap{
-  max-width:1100px;
-  margin:0 auto;
-  background:#fff;
-  border-radius:28px;
-  padding:20px}
-.top{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:12px;
-  margin-bottom:18px}
-.brand{
-  font-weight:800;
-  letter-spacing:1px}
-.tabs{display:flex;
-  gap:18px;
-  font-size:13px;
-  color:#666}
-.tabs .on{
-  color:#0a3cff;
-  font-weight:700}
-.store{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  font-size:13px}
-.store small{color:#999;
-  display:block}
-.logo{width:38px;
-  height:38px;
-  border-radius:12px;
-  background:#7b6cf6;
-  color:#fff;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:700}
-.panel{
-  background:#f6f7fa;
-  border-radius:24px;
-  padding:20px;
-  margin-bottom:16px}
-.panel h2,.panel h3{margin:0 0 4px}
-.sub{font-size:12px;
-  color:#888;
-  margin-bottom:14px}
-.box{background:#fff;
-  border-radius:20px;
-  padding:20px}
-.kpis{display:flex;
-  gap:40px;
-  flex-wrap:wrap;
-  margin-bottom:10px}
-.kpi small{color:#777;
-  font-size:12px}
-.kpi .n{font-size:30px;
-  font-weight:700;
-  margin-top:4px}
-.badge{font-size:12px;
-  color:#1db954;
-  font-weight:700;
-  margin-left:8px}
-.badge.down{color:#e5484d}
-.chart{height:300px}
-.row{display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
-  gap:16px}
-table{width:100%;
-  border-collapse:collapse;
-  font-size:13px}
-td,th{padding:10px 6px;
-  text-align:left;
-  border-bottom:1px solid #f0f0f3}
-th{color:#999;
-  font-weight:600}
-.rank{color:#0a3cff;
-  font-weight:700}
-.heat{display:grid;
-  grid-template-columns:90px repeat(7,1fr);
-  gap:6px;align-items:center;
-  font-size:12px}
-.heat .c{height:34px;
-  border-radius:10px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:700}
-.heat .h{color:#999;
-  text-align:center}
-#demo{display:none;
-font-size:11px;
-background:#fff3cd;
-color:#8a6d00;
-padding:3px 10px;
-border-radius:20px}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="top">
-    <div class="brand">SALES HUB</div>
-    <div class="tabs"><span class="on">Dashboard</span><span>Orders</span><span>Products</span><span>Settings</span></div>
-    <div class="store"><span id="demo">Demo data</span><div class="logo">S</div><div>My Store<small>Admin Store</small></div></div>
-  </div>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales Analytics Dashboard</title>
 
-  <div class="panel">
-    <h2>Sales Performance</h2>
-    <div class="sub">You can see monthly sales volume from here</div>
-    <div class="box">
-      <div class="kpis">
-        <div class="kpi"><small>Total Revenue</small><div class="n"><span id="rev">...</span></div></div>
-        <div class="kpi"><small>Last Month Revenue</small><div class="n"><span id="last">...</span><span id="pct" class="badge"></span></div></div>
-        <div class="kpi"><small>Total Orders</small><div class="n"><span id="ord">...</span></div></div>
-      </div>
-      <div class="chart"><canvas id="monthly"></canvas></div>
-    </div>
-  </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-  <div class="row">
-    <div class="panel">
-      <h3>Best Selling Product</h3>
-      <div class="sub">Top 5 by units sold</div>
-      <div class="box"><table id="top"></table></div>
-    </div>
-    <div class="panel">
-      <h3>Top Market Trend</h3>
-      <div class="sub">Units sold per category and weekday</div>
-      <div class="box"><div class="heat" id="heat"></div></div>
-    </div>
-  </div>
-</div>
-
-<script>
-const API = location.port === '3000' ? '' : 'http://16.192.94.97:3000';
-let demoMode = false;
-
-const sample = {
-  summary: { revenue: 324500, orders: 812 },
-  monthly: [
-    { month: '2026-06', revenue: 90000 }, { month: '2026-07', revenue: 190000 },
-    { month: '2026-08', revenue: 70000 }, { month: '2026-09', revenue: 150000 },
-    { month: '2026-10', revenue: 110000 }, { month: '2026-11', revenue: 80000 }],
-  top: [
-    { name: 'Laptop', units: 140, revenue: 63000 }, { name: 'Phone', units: 120, revenue: 30000 },
-    { name: 'Sneakers', units: 98, revenue: 4410 }, { name: 'Headphones', units: 80, revenue: 2800 },
-    { name: 'T-Shirt', units: 60, revenue: 600 }],
-  trend: [0,1,2,3,4,5,6].flatMap(d => ['Electronics','Fashion','Food'].map(c =>
-    ({ category: c, dow: d, units: 20 + ((d * 37 + c.length * 11) % 140) })))
-};
-
-async function get(url, fallback) {
-  try {
-    const r = await fetch(API + url);
-    if (!r.ok) throw new Error('bad');
-    return await r.json();
-  } catch (e) { demoMode = true; return fallback; }
-}
-const money = n => '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
-const monthName = s => { const [y, m] = s.split('-'); return new Date(y, m - 1).toLocaleString('en', { month: 'long' }); };
-
-(async () => {
-  const s = await get('/stats/summary', sample.summary);
-  let m = await get('/stats/monthly', sample.monthly);
-  const top = await get('/products/top', sample.top);
-  const trend = await get('/stats/trend', sample.trend);
-  m = m.slice(-6);
-  if (demoMode) document.getElementById('demo').style.display = 'inline-block';
-
-  document.getElementById('rev').textContent = money(s.revenue);
-  document.getElementById('ord').textContent = Number(s.orders).toLocaleString();
-
-  const vals = m.map(x => Number(x.revenue));
-  const last = vals[vals.length - 1] || 0, prev = vals[vals.length - 2] || 0;
-  document.getElementById('last').textContent = money(last);
-  if (prev > 0) {
-    const p = ((last - prev) / prev) * 100;
-    const el = document.getElementById('pct');
-    el.textContent = (p >= 0 ? '+' : '') + p.toFixed(1) + '%';
-    if (p < 0) el.classList.add('down');
-  }
-
-  const max = Math.max(...vals);
-  new Chart(document.getElementById('monthly'), {
-    type: 'bar',
-    data: { labels: m.map(x => monthName(x.month)),
-      datasets: [{ data: vals, backgroundColor: vals.map(v => v === max ? '#0a3cff' : '#eceef3'),
-        borderRadius: 18, borderSkipped: false, barPercentage: 0.9, categoryPercentage: 0.85 }] },
-    options: { maintainAspectRatio: false,
-      plugins: { legend: { display: false },
-        tooltip: { callbacks: { label: c => money(c.parsed.y) } } },
-      scales: { x: { grid: { display: false }, border: { display: false } },
-        y: { grid: { display: false }, border: { display: false },
-             ticks: { callback: v => '$' + (v / 1000) + 'K' } } } }
-  });
-
-  document.getElementById('top').innerHTML =
-    '<tr><th>#</th><th>Product</th><th>Units</th><th>Revenue</th></tr>' +
-    top.map((p, i) => `<tr><td class="rank">${i + 1}</td><td>${p.name}</td><td>${Number(p.units)}</td><td>${money(p.revenue)}</td></tr>`).join('');
-
-  const cats = [...new Set(trend.map(t => t.category))];
-  const val = {}; let hmax = 1;
-  trend.forEach(t => { val[t.category + t.dow] = Number(t.units); hmax = Math.max(hmax, Number(t.units)); });
-  let html = '<div></div>' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="h">${d}</div>`).join('');
-  cats.forEach(c => {
-    html += `<div>${c}</div>`;
-    for (let d = 0; d < 7; d++) {
-      const v = val[c + d] || 0, a = 0.1 + 0.9 * (v / hmax);
-      html += `<div class="c" style="background:rgba(10,60,255,${a.toFixed(2)});color:${a > 0.55 ? '#fff' : '#1a2a6c'}">${v}</div>`;
+  <style>
+    /* ============ BASE ============ */
+    * {
+      box-sizing: border-box;
     }
-  });
-  document.getElementById('heat').innerHTML = html;
-})();
-</script>
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #eef0f5;
+      color: #111;
+    }
+
+    /* ============ PAGE LAYOUT ============ */
+    .app {
+      max-width: 1250px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 28px;
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 800px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .main {
+      min-width: 0;
+    }
+
+    .view {
+      display: none;
+    }
+
+    /* ============ SIDEBAR ============ */
+    .brand {
+      margin-bottom: 18px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .hello h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .hello small {
+      color: #888;
+    }
+
+    .nav {
+      margin-top: 18px;
+      padding: 10px;
+      background: #f6f7fa;
+      border-radius: 20px;
+    }
+
+    .nav a {
+      display: block;
+      margin: 2px 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      color: #444;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .nav a.on {
+      background: #fff;
+      color: #0a3cff;
+      font-weight: 700;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    /* ============ PANELS AND BOXES ============ */
+    .panel {
+      margin-bottom: 16px;
+      padding: 18px;
+      background: #f6f7fa;
+      border-radius: 24px;
+    }
+
+    .panel h2,
+    .panel h3 {
+      margin: 0 0 4px;
+    }
+
+    .sub {
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #888;
+    }
+
+    .box {
+      padding: 18px;
+      background: #fff;
+      border-radius: 20px;
+    }
+
+    /* ============ HOME: STAT CARDS ============ */
+    .home {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .home {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat {
+      margin-bottom: 12px;
+      padding: 18px;
+      background: #fff;
+      border-radius: 20px;
+    }
+
+    .stat.blue {
+      background: #0a3cff;
+      color: #fff;
+    }
+
+    .stat .n {
+      font-size: 30px;
+      font-weight: 700;
+    }
+
+    .stat small {
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 10px;
+      background: #1db954;
+      border-radius: 20px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge.down {
+      background: #e5484d;
+    }
+
+    /* ============ HOME: CHART AREA ============ */
+    .kpis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 40px;
+      margin-bottom: 10px;
+    }
+
+    .kpi small {
+      font-size: 12px;
+      color: #777;
+    }
+
+    .kpi .n {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .chart {
+      height: 290px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    /* ============ TABLES ============ */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    td,
+    th {
+      padding: 10px 6px;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f3;
+    }
+
+    th {
+      color: #999;
+      font-weight: 600;
+    }
+
+    .rank {
+      color: #0a3cff;
+      font-weight: 700;
+    }
+
+    .empty {
+      padding: 18px 6px;
+      text-align: center;
+      color: #999;
+    }
+
+    /* ============ HEAT GRID (TOP MARKET TREND) ============ */
+    .heat {
+      display: grid;
+      grid-template-columns: 90px repeat(7, 1fr);
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .heat .c {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .heat .h {
+      text-align: center;
+      color: #999;
+    }
+
+    /* ============ FORMS ============ */
+    .form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .form input,
+    .form select {
+      min-width: 150px;
+      padding: 11px 12px;
+      background: #fff;
+      border: 1px solid #dde0e8;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+
+    .form button {
+      padding: 11px 22px;
+      background: #0a3cff;
+      border: 0;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ============ MESSAGE POP-UP ============ */
+    #msg {
+      display: none;
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 9;
+      padding: 12px 18px;
+      border-radius: 12px;
+      color: #fff;
+    }
+
+    #msg.ok {
+      background: #1db954;
+    }
+
+    #msg.bad {
+      background: #e5484d;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="msg"></div>
+
+  <div class="app">
+
+    <!-- ============ SIDEBAR ============ -->
+    <aside>
+      <div class="brand">SALES HUB</div>
+
+      <div class="hello">
+        <h2>Hello <span id="owner"></span></h2>
+        <small>Welcome back</small>
+      </div>
+
+      <div class="nav">
+        <a data-v="home" class="on">Home</a>
+        <a data-v="orders">Orders</a>
+        <a data-v="products">Products</a>
+        <a data-v="customers">Customers</a>
+      </div>
+    </aside>
+
+    <!-- ============ MAIN CONTENT ============ -->
+    <section class="main">
+
+      <!-- ---------- HOME ---------- -->
+      <div id="v-home" class="view" style="display: block;">
+
+        <div class="home">
+
+          <!-- Left: stat cards -->
+          <div>
+            <div class="stat">
+              <div class="n" id="sMonth">0</div>
+              <small>Total Sales This Month</small><br>
+              <span id="bMonth" class="badge" style="display: none;"></span>
+            </div>
+
+            <div class="stat blue">
+              <div class="n" id="sOrders">0</div>
+              <small>Total Orders This Month</small><br>
+              <span id="bOrders" class="badge" style="display: none;"></span>
+            </div>
+
+            <div class="stat">
+              <div class="n" id="sCust">0</div>
+              <small>Total Customers</small>
+            </div>
+          </div>
+
+          <!-- Right: sales performance chart -->
+          <div class="panel" style="margin: 0;">
+            <h2>Sales Performance</h2>
+            <div class="sub">Monthly sales for the last 6 months</div>
+
+            <div class="box">
+              <div class="kpis">
+                <div class="kpi">
+                  <small>Total Revenue (all time)</small>
+                  <div class="n" id="kAll">0</div>
+                </div>
+                <div class="kpi">
+                  <small>This Month</small>
+                  <div class="n" id="kMonth">0</div>
+                </div>
+              </div>
+
+              <div class="chart">
+                <canvas id="monthly"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Bottom row: best sellers and trend grid -->
+        <div class="row" style="margin-top: 16px;">
+
+          <div class="panel">
+            <h3>Best Selling Product</h3>
+            <div class="sub">Top 5 by units sold</div>
+            <div class="box">
+              <table id="top"></table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Top Market Trend</h3>
+            <div class="sub">Units sold per category and weekday</div>
+            <div class="box">
+              <div class="heat" id="heat"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ---------- ORDERS ---------- -->
+      <div id="v-orders" class="view">
+
+        <div class="panel">
+          <h2>Add a sale</h2>
+          <div class="sub">
+            Pick the customer and product, then enter the quantity.
+            The date is optional (leave it empty for today).
+          </div>
+
+          <form id="fSale" class="form">
+            <select id="selCust" required></select>
+            <select id="selProd" required></select>
+            <input id="qty" type="number" min="1" value="1" required>
+            <input id="saleDate" type="date">
+            <button>Add sale</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Order history</h3>
+          <div class="box">
+            <table id="ordersTbl"></table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ---------- PRODUCTS ---------- -->
+      <div id="v-products" class="view">
+
+        <div class="panel">
+          <h2>Add a product</h2>
+
+          <form id="fProd" class="form">
+            <input id="pName" placeholder="Product name" required>
+            <input id="pCat" placeholder="Category (e.g. Fashion)">
+            <input id="pPrice" type="number" min="0" step="0.01" placeholder="Price" required>
+            <button>Add product</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Products</h3>
+          <div class="box">
+            <table id="prodTbl"></table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ---------- CUSTOMERS ---------- -->
+      <div id="v-customers" class="view">
+
+        <div class="panel">
+          <h2>Add a customer</h2>
+
+          <form id="fCust" class="form">
+            <input id="cName" placeholder="Customer name" required>
+            <input id="cEmail" type="email" placeholder="Email (optional)">
+            <button>Add customer</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Customers</h3>
+          <div class="box">
+            <table id="custTbl"></table>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+  </div>
+
+
+  <script>
+    // ============ SETTINGS (change these two) ============
+    const CUR = 'XAF ';      // currency, for example '$' or 'XAF '
+    const OWNER = 'Owner';   // the name shown in "Hello ..."
+
+
+    // ============ SMALL HELPERS ============
+    const $ = id => document.getElementById(id);
+
+    $('owner').textContent = OWNER;
+
+    const money = n =>
+      CUR + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+
+    // Makes text safe to show inside HTML
+    const esc = s =>
+      String(s == null ? '' : s).replace(/[&<>"]/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;'
+      }[c]));
+
+
+    // ============ TALKING TO THE SERVER ============
+    async function api(url, opts) {
+      const r = await fetch(url, opts);
+      const d = await r.json();
+
+      if (!r.ok) {
+        throw new Error(d.error || 'Something went wrong');
+      }
+      return d;
+    }
+
+    const post = (url, body) =>
+      api(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+
+    // ============ MESSAGES AND BADGES ============
+    function toast(text, isError) {
+      const m = $('msg');
+
+      m.textContent = text;
+      m.className = isError ? 'bad' : 'ok';
+      m.style.display = 'block';
+
+      setTimeout(() => {
+        m.style.display = 'none';
+      }, 3000);
+    }
+
+    function badge(el, current, previous) {
+      if (previous > 0) {
+        const p = (current - previous) / previous * 100;
+
+        el.textContent = (p >= 0 ? '+' : '') + p.toFixed(1) + '% vs last month';
+        el.className = 'badge' + (p < 0 ? ' down' : '');
+        el.style.display = 'inline-block';
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+
+    // ============ HOME PAGE ============
+    let chart;
+
+    async function loadHome() {
+      const d = await api('/stats/dashboard');
+
+      const revenueNow = Number(d.thisMonth.revenue);
+      const revenuePrev = Number(d.lastMonth.revenue);
+      const ordersNow = Number(d.thisMonth.orders);
+      const ordersPrev = Number(d.lastMonth.orders);
+
+      // Stat cards
+      $('sMonth').textContent = money(revenueNow);
+      badge($('bMonth'), revenueNow, revenuePrev);
+
+      $('sOrders').textContent = ordersNow;
+      badge($('bOrders'), ordersNow, ordersPrev);
+
+      $('sCust').textContent = d.customers;
+
+      $('kAll').textContent = money(d.allTime);
+      $('kMonth').textContent = money(revenueNow);
+
+      // Build the list of the last 6 months (oldest first)
+      const keys = [];
+      const now = new Date();
+
+      for (let i = 5; i >= 0; i--) {
+        const x = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        keys.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'));
+      }
+
+      const byMonth = {};
+      d.monthly.forEach(m => {
+        byMonth[m.month] = Number(m.revenue);
+      });
+
+      const values = keys.map(k => byMonth[k] || 0);
+      const highest = Math.max(...values);
+
+      const labels = keys.map(k => {
+        const [y, m] = k.split('-');
+        return new Date(y, m - 1).toLocaleString('en', { month: 'long' });
+      });
+
+      // Bar chart (highest month is blue, the others are light grey)
+      if (chart) {
+        chart.destroy();
+      }
+
+      chart = new Chart($('monthly'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: values.map(v => (v > 0 && v === highest ? '#0a3cff' : '#eceef3')),
+            borderRadius: 18,
+            borderSkipped: false,
+            barPercentage: 0.9,
+            categoryPercentage: 0.85
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => money(c.parsed.y) } }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { display: false },
+              border: { display: false },
+              ticks: { callback: v => Number(v).toLocaleString() }
+            }
+          }
+        }
+      });
+
+      // Best selling products table
+      if (d.top.length) {
+        $('top').innerHTML =
+          '<tr><th>#</th><th>Product</th><th>Units</th><th>Revenue</th></tr>' +
+          d.top.map((p, i) =>
+            '<tr>' +
+              '<td class="rank">' + (i + 1) + '</td>' +
+              '<td>' + esc(p.name) + '</td>' +
+              '<td>' + Number(p.units) + '</td>' +
+              '<td>' + money(p.revenue) + '</td>' +
+            '</tr>'
+          ).join('');
+      } else {
+        $('top').innerHTML =
+          '<tr><td class="empty">No sales yet. Go to Orders and add your first sale.</td></tr>';
+      }
+
+      // Top market trend grid
+      if (!d.trend.length) {
+        $('heat').innerHTML =
+          '<div class="empty" style="grid-column: 1 / -1;">No sales yet.</div>';
+        return;
+      }
+
+      const categories = [...new Set(d.trend.map(t => t.category))];
+      const units = {};
+      let biggest = 1;
+
+      d.trend.forEach(t => {
+        units[t.category + t.dow] = Number(t.units);
+        biggest = Math.max(biggest, Number(t.units));
+      });
+
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      let html = '<div></div>' + days.map(x => '<div class="h">' + x + '</div>').join('');
+
+      categories.forEach(c => {
+        html += '<div>' + esc(c) + '</div>';
+
+        for (let day = 0; day < 7; day++) {
+          const v = units[c + day] || 0;
+          const shade = v ? 0.15 + 0.85 * (v / biggest) : 0.05;
+          const textColor = shade > 0.55 ? '#fff' : '#1a2a6c';
+
+          html += '<div class="c" style="background: rgba(10, 60, 255, ' + shade.toFixed(2) +
+                  '); color: ' + textColor + ';">' + (v || '') + '</div>';
+        }
+      });
+
+      $('heat').innerHTML = html;
+    }
+
+
+    // ============ ORDERS PAGE ============
+    async function loadOrders() {
+      const [customers, products, sales] = await Promise.all([
+        api('/customers'),
+        api('/products'),
+        api('/sales')
+      ]);
+
+      $('selCust').innerHTML =
+        '<option value="">Choose customer</option>' +
+        customers.map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+
+      $('selProd').innerHTML =
+        '<option value="">Choose product</option>' +
+        products.map(x =>
+          '<option value="' + x.id + '">' + esc(x.name) + ' (' + money(x.price) + ')</option>'
+        ).join('');
+
+      if (sales.length) {
+        $('ordersTbl').innerHTML =
+          '<tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Total</th></tr>' +
+          sales.map(x =>
+            '<tr>' +
+              '<td>' + new Date(x.sold_at).toLocaleDateString() + '</td>' +
+              '<td>' + esc(x.customer) + '</td>' +
+              '<td>' + esc(x.product) + '</td>' +
+              '<td>' + x.quantity + '</td>' +
+              '<td>' + money(x.total) + '</td>' +
+            '</tr>'
+          ).join('');
+      } else {
+        $('ordersTbl').innerHTML =
+          '<tr><td class="empty">No sales yet. Add products and customers first, then add a sale above.</td></tr>';
+      }
+    }
+
+
+    // ============ PRODUCTS PAGE ============
+    async function loadProducts() {
+      const products = await api('/products');
+
+      if (products.length) {
+        $('prodTbl').innerHTML =
+          '<tr><th>Name</th><th>Category</th><th>Price</th></tr>' +
+          products.map(x =>
+            '<tr>' +
+              '<td>' + esc(x.name) + '</td>' +
+              '<td>' + esc(x.category) + '</td>' +
+              '<td>' + money(x.price) + '</td>' +
+            '</tr>'
+          ).join('');
+      } else {
+        $('prodTbl').innerHTML =
+          '<tr><td class="empty">No products yet. Add your first product above.</td></tr>';
+      }
+    }
+
+
+    // ============ CUSTOMERS PAGE ============
+    async function loadCustomers() {
+      const customers = await api('/customers');
+
+      if (customers.length) {
+        $('custTbl').innerHTML =
+          '<tr><th>Name</th><th>Email</th></tr>' +
+          customers.map(x =>
+            '<tr>' +
+              '<td>' + esc(x.name) + '</td>' +
+              '<td>' + esc(x.email) + '</td>' +
+            '</tr>'
+          ).join('');
+      } else {
+        $('custTbl').innerHTML =
+          '<tr><td class="empty">No customers yet. Add your first customer above.</td></tr>';
+      }
+    }
+
+
+    // ============ SWITCHING BETWEEN PAGES ============
+    const loaders = {
+      home: loadHome,
+      orders: loadOrders,
+      products: loadProducts,
+      customers: loadCustomers
+    };
+
+    function show(view) {
+      document.querySelectorAll('.view').forEach(e => {
+        e.style.display = 'none';
+      });
+
+      $('v-' + view).style.display = 'block';
+
+      document.querySelectorAll('.nav a').forEach(a => {
+        a.classList.toggle('on', a.dataset.v === view);
+      });
+
+      loaders[view]().catch(e => toast(e.message, true));
+    }
+
+    document.querySelectorAll('.nav a').forEach(a => {
+      a.onclick = () => show(a.dataset.v);
+    });
+
+
+    // ============ SAVING NEW DATA (the three forms) ============
+    async function submit(event, save, reload) {
+      event.preventDefault();
+
+      try {
+        await save();
+        event.target.reset();
+        toast('Saved');
+        reload();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    $('fProd').onsubmit = e => submit(e, () => post('/products', {
+      name: $('pName').value,
+      category: $('pCat').value,
+      price: $('pPrice').value
+    }), loadProducts);
+
+    $('fCust').onsubmit = e => submit(e, () => post('/customers', {
+      name: $('cName').value,
+      email: $('cEmail').value
+    }), loadCustomers);
+
+    $('fSale').onsubmit = e => submit(e, () => post('/orders', {
+      customer_id: $('selCust').value,
+      product_id: $('selProd').value,
+      quantity: $('qty').value,
+      sold_at: $('saleDate').value
+    }), loadOrders);
+
+
+    // ============ START ============
+    show('home');
+  </script>
+
 </body>
 </html>
