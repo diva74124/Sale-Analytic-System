@@ -1,65 +1,230 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sales Analytics Dashboard</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <style>
-    body { font-family: Arial, sans-serif; background: #f4f6fb; margin: 0; padding: 20px; color: #222; }
-    h1 { margin: 0 0 20px; }
-    .cards { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-    .card { background: #fff; padding: 16px 24px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1); min-width: 180px; }
-    .card small { color: #666; }
-    .card h2 { margin: 6px 0 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-    .box { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  background:#eef0f5;
+  color:#111;
+  padding:16px}
+.wrap{
+  max-width:1100px;
+  margin:0 auto;
+  background:#fff;
+  border-radius:28px;
+  padding:20px}
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-bottom:18px}
+.brand{
+  font-weight:800;
+  letter-spacing:1px}
+.tabs{display:flex;
+  gap:18px;
+  font-size:13px;
+  color:#666}
+.tabs .on{
+  color:#0a3cff;
+  font-weight:700}
+.store{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:13px}
+.store small{color:#999;
+  display:block}
+.logo{width:38px;
+  height:38px;
+  border-radius:12px;
+  background:#7b6cf6;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700}
+.panel{
+  background:#f6f7fa;
+  border-radius:24px;
+  padding:20px;
+  margin-bottom:16px}
+.panel h2,.panel h3{margin:0 0 4px}
+.sub{font-size:12px;
+  color:#888;
+  margin-bottom:14px}
+.box{background:#fff;
+  border-radius:20px;
+  padding:20px}
+.kpis{display:flex;
+  gap:40px;
+  flex-wrap:wrap;
+  margin-bottom:10px}
+.kpi small{color:#777;
+  font-size:12px}
+.kpi .n{font-size:30px;
+  font-weight:700;
+  margin-top:4px}
+.badge{font-size:12px;
+  color:#1db954;
+  font-weight:700;
+  margin-left:8px}
+.badge.down{color:#e5484d}
+.chart{height:300px}
+.row{display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:16px}
+table{width:100%;
+  border-collapse:collapse;
+  font-size:13px}
+td,th{padding:10px 6px;
+  text-align:left;
+  border-bottom:1px solid #f0f0f3}
+th{color:#999;
+  font-weight:600}
+.rank{color:#0a3cff;
+  font-weight:700}
+.heat{display:grid;
+  grid-template-columns:90px repeat(7,1fr);
+  gap:6px;align-items:center;
+  font-size:12px}
+.heat .c{height:34px;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700}
+.heat .h{color:#999;
+  text-align:center}
+#demo{display:none;
+font-size:11px;
+background:#fff3cd;
+color:#8a6d00;
+padding:3px 10px;
+border-radius:20px}
+</style>
 </head>
 <body>
-  <h1>Sales Analytics Dashboard</h1>
-  <div class="cards">
-    <div class="card"><small>Total revenue</small><h2 id="rev">...</h2></div>
-    <div class="card"><small>Total orders</small><h2 id="ord">...</h2></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">SALES HUB</div>
+    <div class="tabs"><span class="on">Dashboard</span><span>Orders</span><span>Products</span><span>Settings</span></div>
+    <div class="store"><span id="demo">Demo data</span><div class="logo">S</div><div>My Store<small>Admin Store</small></div></div>
   </div>
-  <div class="grid">
-    <div class="box"><h3>Revenue by month</h3><canvas id="monthly"></canvas></div>
-    <div class="box"><h3>Revenue by category</h3><canvas id="category"></canvas></div>
-    <div class="box"><h3>Top-selling products</h3><canvas id="top"></canvas></div>
+
+  <div class="panel">
+    <h2>Sales Performance</h2>
+    <div class="sub">You can see monthly sales volume from here</div>
+    <div class="box">
+      <div class="kpis">
+        <div class="kpi"><small>Total Revenue</small><div class="n"><span id="rev">...</span></div></div>
+        <div class="kpi"><small>Last Month Revenue</small><div class="n"><span id="last">...</span><span id="pct" class="badge"></span></div></div>
+        <div class="kpi"><small>Total Orders</small><div class="n"><span id="ord">...</span></div></div>
+      </div>
+      <div class="chart"><canvas id="monthly"></canvas></div>
+    </div>
   </div>
+
+  <div class="row">
+    <div class="panel">
+      <h3>Best Selling Product</h3>
+      <div class="sub">Top 5 by units sold</div>
+      <div class="box"><table id="top"></table></div>
+    </div>
+    <div class="panel">
+      <h3>Top Market Trend</h3>
+      <div class="sub">Units sold per category and weekday</div>
+      <div class="box"><div class="heat" id="heat"></div></div>
+    </div>
+  </div>
+</div>
 
 <script>
 const API = location.port === '3000' ? '' : 'http://16.192.94.97:3000';
-async function get(url) { return (await fetch(API + url)).json(); }
+let demoMode = false;
+
+const sample = {
+  summary: { revenue: 324500, orders: 812 },
+  monthly: [
+    { month: '2026-06', revenue: 90000 }, { month: '2026-07', revenue: 190000 },
+    { month: '2026-08', revenue: 70000 }, { month: '2026-09', revenue: 150000 },
+    { month: '2026-10', revenue: 110000 }, { month: '2026-11', revenue: 80000 }],
+  top: [
+    { name: 'Laptop', units: 140, revenue: 63000 }, { name: 'Phone', units: 120, revenue: 30000 },
+    { name: 'Sneakers', units: 98, revenue: 4410 }, { name: 'Headphones', units: 80, revenue: 2800 },
+    { name: 'T-Shirt', units: 60, revenue: 600 }],
+  trend: [0,1,2,3,4,5,6].flatMap(d => ['Electronics','Fashion','Food'].map(c =>
+    ({ category: c, dow: d, units: 20 + ((d * 37 + c.length * 11) % 140) })))
+};
+
+async function get(url, fallback) {
+  try {
+    const r = await fetch(API + url);
+    if (!r.ok) throw new Error('bad');
+    return await r.json();
+  } catch (e) { demoMode = true; return fallback; }
+}
+const money = n => '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+const monthName = s => { const [y, m] = s.split('-'); return new Date(y, m - 1).toLocaleString('en', { month: 'long' }); };
 
 (async () => {
-  const s = await get('/stats/summary');
-  document.getElementById('rev').textContent = '$' + Number(s.revenue).toLocaleString();
-  document.getElementById('ord').textContent = s.orders;
+  const s = await get('/stats/summary', sample.summary);
+  let m = await get('/stats/monthly', sample.monthly);
+  const top = await get('/products/top', sample.top);
+  const trend = await get('/stats/trend', sample.trend);
+  m = m.slice(-6);
+  if (demoMode) document.getElementById('demo').style.display = 'inline-block';
 
-  const m = await get('/stats/monthly');
+  document.getElementById('rev').textContent = money(s.revenue);
+  document.getElementById('ord').textContent = Number(s.orders).toLocaleString();
+
+  const vals = m.map(x => Number(x.revenue));
+  const last = vals[vals.length - 1] || 0, prev = vals[vals.length - 2] || 0;
+  document.getElementById('last').textContent = money(last);
+  if (prev > 0) {
+    const p = ((last - prev) / prev) * 100;
+    const el = document.getElementById('pct');
+    el.textContent = (p >= 0 ? '+' : '') + p.toFixed(1) + '%';
+    if (p < 0) el.classList.add('down');
+  }
+
+  const max = Math.max(...vals);
   new Chart(document.getElementById('monthly'), {
     type: 'bar',
-    data: { labels: m.map(x => x.month),
-            datasets: [{ label: 'Revenue', data: m.map(x => Number(x.revenue)), backgroundColor: '#3b6ef5' }] }
+    data: { labels: m.map(x => monthName(x.month)),
+      datasets: [{ data: vals, backgroundColor: vals.map(v => v === max ? '#0a3cff' : '#eceef3'),
+        borderRadius: 18, borderSkipped: false, barPercentage: 0.9, categoryPercentage: 0.85 }] },
+    options: { maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: c => money(c.parsed.y) } } },
+      scales: { x: { grid: { display: false }, border: { display: false } },
+        y: { grid: { display: false }, border: { display: false },
+             ticks: { callback: v => '$' + (v / 1000) + 'K' } } } }
   });
 
-  const c = await get('/stats/category');
-  new Chart(document.getElementById('category'), {
-    type: 'doughnut',
-    data: { labels: c.map(x => x.category),
-            datasets: [{ data: c.map(x => Number(x.revenue)),
-                         backgroundColor: ['#3b6ef5', '#f5a623', '#2ecc71', '#e74c3c'] }] }
-  });
+  document.getElementById('top').innerHTML =
+    '<tr><th>#</th><th>Product</th><th>Units</th><th>Revenue</th></tr>' +
+    top.map((p, i) => `<tr><td class="rank">${i + 1}</td><td>${p.name}</td><td>${Number(p.units)}</td><td>${money(p.revenue)}</td></tr>`).join('');
 
-  const t = await get('/products/top');
-  new Chart(document.getElementById('top'), {
-    type: 'bar',
-    data: { labels: t.map(x => x.name),
-            datasets: [{ label: 'Units sold', data: t.map(x => Number(x.units)), backgroundColor: '#2ecc71' }] },
-    options: { indexAxis: 'y' }
+  const cats = [...new Set(trend.map(t => t.category))];
+  const val = {}; let hmax = 1;
+  trend.forEach(t => { val[t.category + t.dow] = Number(t.units); hmax = Math.max(hmax, Number(t.units)); });
+  let html = '<div></div>' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="h">${d}</div>`).join('');
+  cats.forEach(c => {
+    html += `<div>${c}</div>`;
+    for (let d = 0; d < 7; d++) {
+      const v = val[c + d] || 0, a = 0.1 + 0.9 * (v / hmax);
+      html += `<div class="c" style="background:rgba(10,60,255,${a.toFixed(2)});color:${a > 0.55 ? '#fff' : '#1a2a6c'}">${v}</div>`;
+    }
   });
+  document.getElementById('heat').innerHTML = html;
 })();
 </script>
 </body>

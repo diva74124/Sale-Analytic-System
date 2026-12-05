@@ -79,5 +79,13 @@ app.get('/stats/category', async (req, res) => {
     res.json(r.rows);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-
+app.get('/stats/trend', async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT p.category, EXTRACT(DOW FROM s.sold_at)::int AS dow, SUM(s.quantity) AS units
+       FROM sales s JOIN products p ON p.id=s.product_id
+       GROUP BY 1,2 ORDER BY 1,2`);
+    res.json(r.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.listen(process.env.PORT || 3000, () => console.log('API running'));
