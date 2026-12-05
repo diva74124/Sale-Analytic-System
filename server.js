@@ -6,6 +6,7 @@ const pool = require('./db');
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.static('public'));
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
@@ -50,6 +51,32 @@ app.get('/revenue', async (req, res) => {
       `SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS orders
        FROM sales WHERE to_char(sold_at,'YYYY-MM')=$1`, [req.query.month]);
     res.json(r.rows[0]);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/stats/summary', async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS orders FROM sales`);
+    res.json(r.rows[0]);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/stats/monthly', async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT to_char(sold_at,'YYYY-MM') AS month, SUM(total) AS revenue
+       FROM sales GROUP BY 1 ORDER BY 1`);
+    res.json(r.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.get('/stats/category', async (req, res) => {
+  try {
+    const r = await pool.query(
+      `SELECT p.category, SUM(s.total) AS revenue
+       FROM sales s JOIN products p ON p.id=s.product_id
+       GROUP BY p.category ORDER BY revenue DESC`);
+    res.json(r.rows);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales Analytics Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6fb; margin: 0; padding: 20px; color: #222; }
+    h1 { margin: 0 0 20px; }
+    .cards { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .card { background: #fff; padding: 16px 24px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1); min-width: 180px; }
+    .card small { color: #666; }
+    .card h2 { margin: 6px 0 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .box { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  </style>
+</head>
+<body>
+  <h1>Sales Analytics Dashboard</h1>
+  <div class="cards">
+    <div class="card"><small>Total revenue</small><h2 id="rev">...</h2></div>
+    <div class="card"><small>Total orders</small><h2 id="ord">...</h2></div>
+  </div>
+  <div class="grid">
+    <div class="box"><h3>Revenue by month</h3><canvas id="monthly"></canvas></div>
+    <div class="box"><h3>Revenue by category</h3><canvas id="category"></canvas></div>
+    <div class="box"><h3>Top-selling products</h3><canvas id="top"></canvas></div>
+  </div>
+
+<script>
+async function get(url) { return (await fetch(url)).json(); }
+
+(async () => {
+  const s = await get('/stats/summary');
+  document.getElementById('rev').textContent = '$' + Number(s.revenue).toLocaleString();
+  document.getElementById('ord').textContent = s.orders;
+
+  const m = await get('/stats/monthly');
+  new Chart(document.getElementById('monthly'), {
+    type: 'bar',
+    data: { labels: m.map(x => x.month),
+            datasets: [{ label: 'Revenue', data: m.map(x => Number(x.revenue)), backgroundColor: '#3b6ef5' }] }
+  });
+
+  const c = await get('/stats/category');
+  new Chart(document.getElementById('category'), {
+    type: 'doughnut',
+    data: { labels: c.map(x => x.category),
+            datasets: [{ data: c.map(x => Number(x.revenue)),
+                         backgroundColor: ['#3b6ef5', '#f5a623', '#2ecc71', '#e74c3c'] }] }
+  });
+
+  const t = await get('/products/top');
+  new Chart(document.getElementById('top'), {
+    type: 'bar',
+    data: { labels: t.map(x => x.name),
+            datasets: [{ label: 'Units sold', data: t.map(x => Number(x.units)), backgroundColor: '#2ecc71' }] },
+    options: { indexAxis: 'y' }
+  });
+})();
+</script>
+</body>
+</html>
