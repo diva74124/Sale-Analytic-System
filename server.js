@@ -6,6 +6,12 @@ const pool = require('./db');
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.get('/api/dashboard', async (req, res) => {
+  try {
+    const total = await pool.query('SELECT COUNT(*) as count, COALESCE(SUM(total),0) as revenue FROM sales');
+    res.json({ totalSales: total.rows[0].count, revenue: total.rows[0].revenue });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
 app.use(express.static('public'));
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));

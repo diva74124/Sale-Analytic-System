@@ -494,15 +494,30 @@
 
 
     // ============ TALKING TO THE SERVER ============
-    async function api(url, opts) {
-      const r = await fetch(url, opts);
-      const d = await r.json();
 
-      if (!r.ok) {
-        throw new Error(d.error || 'Something went wrong');
-      }
-      return d;
-    }
+const API_BASE = 'http://localhost:3000/api';
+
+const API = location.port === '3000' ? '' : 'http://16.192.94.97:3000';
+
+    async function api(url, opts) {
+      const r = await fetch(API + url, opts);
+
+  const contentType = r.headers.get('content-type') || '';
+
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      `Expected JSON but received something else. HTTP ${r.status}`
+    );
+  }
+
+  const d = await r.json();
+
+  if (!r.ok) {
+    throw new Error(d.error || 'Something went wrong');
+  }
+
+  return d;
+}
 
     const post = (url, body) =>
       api(url, {
